@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quadruped Inspection Robot</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- =========================================
+                    HEADER
+    ========================================== -->
+    <header class="header">
+        <div class="logo-section">
+            <h1>Quadruped Inspection Robot</h1>
+            <p>Industrial Machine Inspection Dashboard</p>
+        </div>
+
+        <div class="header-status">
+            <div class="status-box">
+                <span class="status-label">Wi-Fi</span>
+                <span id="wifiStatus" class="status-value online">Connected</span>
+            </div>
+            <div class="status-box">
+                <span class="status-label">Battery</span>
+                <span id="batteryLevel" class="status-value">100%</span>
+            </div>
+            <div class="status-box">
+                <span class="status-label">Time</span>
+                <span id="currentTime" class="status-value">00:00:00</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================
+                  MAIN DASHBOARD
+    ========================================== -->
+    <main class="dashboard">
+
+        <!-- =====================================
+                    CAMERA CARD
+        ====================================== -->
+        <section class="card camera-card">
+            <div class="card-header">
+                <h2>Live Camera Feed</h2>
+                <div class="camera-indicator">
+                    <span class="dot"></span>
+                    LIVE
+                </div>
+            </div>
+            <div class="camera-container">
+                <img 
+                    id="cameraFeed" 
+                    src="http://10.22.52.188:81/stream" 
+                    crossorigin="anonymous" 
+                    alt="ESP32 Camera Feed"
+                    onerror="this.src='https://via.placeholder.com/1280x720?text=Camera+Offline';"
+                >
+            </div>
+        </section>
+
+        <!-- =====================================
+                ROBOT CONTROL SECTION
+        ====================================== -->
+        <section class="card control-card">
+            <div class="card-header">
+                <h2>Robot Controls</h2>
+            </div>
+
+            <!-- 360° VIRTUAL ANALOG JOYSTICK -->
+            <div class="joystick-wrapper">
+                <div class="direction-display">
+                    Current Vector
+                    <span id="directionText">STOP (0%, 0%)</span>
+                </div>
+
+                <div id="joystickBase" class="joystick-base">
+                    <div class="joystick-crosshair-h"></div>
+                    <div class="joystick-crosshair-v"></div>
+                    <span class="joy-label joy-n">FRONT</span>
+                    <span class="joy-label joy-s">BACK</span>
+                    <span class="joy-label joy-w">LEFT</span>
+                    <span class="joy-label joy-e">RIGHT</span>
+                    <div id="joystickKnob" class="joystick-knob"></div>
+                </div>
+            </div>
+
+            <!-- TERRAIN CLEARANCE MODE -->
+            <div class="terrain-toggle-row">
+                <button id="btnMudMode" class="terrain-btn active">🥾 Mud / High Lift (10.5cm)</button>
+                <button id="btnFlatMode" class="terrain-btn">🏢 Flat / Low Creep (8.0cm)</button>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="action-buttons">
+                <button id="btnStart" class="control-btn start-btn">▶ Start</button>
+                <button id="btnWalk" class="control-btn walk-btn">🚶 Walk</button>
+                <button id="btnStand" class="control-btn">⬆ Stand</button>
+                <button id="btnSit" class="control-btn">⬇ Sit</button>
+                <button id="btnStop" class="control-btn stop-btn">■ Stop</button>
+                <button id="btnReverse" class="control-btn reverse-btn">◀ Reverse</button>
+                <button id="btnEmergency" class="control-btn stop-btn" style="background: #ef4444; grid-column: span 2;">🚨 Emergency Stop</button>
+            </div>
+
+            <!-- SPEED CONTROL -->
+            <div class="speed-control">
+                <div class="speed-header">
+                    <span>Walking Speed</span>
+                    <span id="speedValue">50%</span>
+                </div>
+                <input type="range" id="speedSlider" min="0" max="100" value="50">
+            </div>
+
+            <!-- WS2818 INSPECTION LIGHT CONTROL -->
+            <div class="light-control-box">
+                <div class="light-header">
+                    <h3>💡 Inspection Light (8-LED RGB)</h3>
+                    <span id="lightStatusBadge" class="light-badge on">ON</span>
+                </div>
+
+                <div class="light-btn-row">
+                    <button id="btnLightToggle" class="light-btn toggle-on">⏻ Turn Off</button>
+                    <button id="btnLightWhite" class="light-btn white-btn">☀ Solid White</button>
+                </div>
+
+                <div class="color-picker-row">
+                    <label for="lightColorPicker">Custom Color</label>
+                    <div class="color-input-wrap">
+                        <input type="color" id="lightColorPicker" value="#ffffff">
+                        <span id="lightColorHex">#FFFFFF</span>
+                    </div>
+                </div>
+
+                <div class="brightness-control">
+                    <div class="speed-header">
+                        <span>Brightness</span>
+                        <span id="brightnessValue">60%</span>
+                    </div>
+                    <input type="range" id="brightnessSlider" min="0" max="100" value="60">
+                </div>
+            </div>
+
+            <!-- CURRENT COMMAND -->
+            <div class="command-box">
+                <h3>Current Command</h3>
+                <p id="currentCommand">STOP</p>
+            </div>
+        </section>
+
+        <!-- =====================================
+                    STATUS PANEL
+        ====================================== -->
+        <section class="card status-card">
+            <div class="card-header">
+                <h2>Robot Status</h2>
+            </div>
+
+            <div class="status-grid">
+                <div class="status-item">
+                    <h3>Robot State</h3>
+                    <p id="robotState">Idle</p>
+                </div>
+                <div class="status-item">
+                    <h3>Current Motion</h3>
+                    <p id="motionState">STOP</p>
+                </div>
+                <div class="status-item">
+                    <h3>Wi-Fi</h3>
+                    <p id="wifiState">Connected</p>
+                </div>
+                <div class="status-item">
+                    <h3>Camera</h3>
+                    <p id="cameraStatus">Online</p>
+                </div>
+                <div class="status-item">
+                    <h3>Terrain Mode</h3>
+                    <p id="terrainState">Mud (High)</p>
+                </div>
+                <div class="status-item">
+                    <h3>Speed</h3>
+                    <p id="displaySpeed">50%</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================
+                FUTURE EXPANSION PANEL
+        ====================================== -->
+        <section class="card future-card">
+            <div class="card-header">
+                <h2>Future Expansion</h2>
+            </div>
+            <div class="future-grid">
+                <div class="future-item">
+                    <div class="future-icon">🤖</div>
+                    <h3>AI Defect Detection</h3>
+                    <p>Automatic crack, corrosion and surface defect detection.</p>
+                </div>
+                <div class="future-item">
+                    <div class="future-icon">🌡️</div>
+                    <h3>Temperature Sensor</h3>
+                    <p>Live machine temperature monitoring.</p>
+                </div>
+                <div class="future-item">
+                    <div class="future-icon">☣️</div>
+                    <h3>Gas Sensor</h3>
+                    <p>Detect hazardous gases in industrial environments.</p>
+                </div>
+                <div class="future-item">
+                    <div class="future-icon">🚨</div>
+                    <h3>AI Alerts</h3>
+                    <p>Display warnings and emergency notifications.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================
+                    FOOTER
+    ========================================== -->
+    <footer class="footer">
+        <p>Final Year Project</p>
+        <p>Electronics & Communication Engineering</p>
+        <p>Industrial Quadruped Inspection Robot</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
